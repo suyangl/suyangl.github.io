@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suyang Lou — Research Engineer, Numerical Simulation & Scientific AI</title>
+<meta name="description" content="PhD in numerical modelling. CFD, model order reduction, atmospheric digital twins, and AI prototypes built at hackathons.">
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --border: #e2e8f0;
+    --highlight-bg: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    --highlight-border: #bfdbfe;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --border: #1e293b;
+      --highlight-bg: linear-gradient(135deg, rgba(30, 58, 138, 0.25) 0%, #111827 100%);
+      --highlight-border: #1d4ed8;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+
+  #wind-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+
+  .hero { margin-bottom: 44px; }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background-color: #10b981;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  }
+
+  .wind-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .wind-toggle:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin: 0 0 6px;
+    line-height: 1.2;
+  }
+
+  .tagline {
+    color: var(--text-secondary);
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin: 0 0 20px;
+  }
+
+  .bio p {
+    color: var(--text-secondary);
+    margin: 10px 0;
+    font-size: 0.98rem;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .btn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .btn-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 48px 0 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .highlight-card {
+    background: var(--highlight-bg);
+    border: 1px solid var(--highlight-border);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+
+  .highlight-badge {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .highlight-card h3 {
+    font-size: 1.15rem;
+    margin: 0 0 10px;
+  }
+
+  .highlight-card p {
+    margin: 0 0 16px;
+    color: var(--text-secondary);
+    font-size: 0.96rem;
+  }
+
+  .metrics-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .metric-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+
+  .metric-pill strong {
+    font-family: var(--font-mono);
+    color: var(--accent);
+  }
+
+  .cfd-figure {
+    margin: 0;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    cursor: zoom-in;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .cfd-figure:hover {
+    border-color: var(--accent);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.12);
+  }
+
+  .cfd-figure img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .cfd-figure figcaption {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.82rem;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .zoom-hint {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: #2563eb;
+    background: #eff6ff;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .cfd-figure:hover .zoom-hint {
+    background: #dbeafe;
+  }
+
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+    padding: 24px;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+  }
+
+  .lightbox.open {
+    display: flex;
+  }
+
+  .lightbox img {
+    max-width: 95vw;
+    max-height: 90vh;
+    background: #ffffff;
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .card h3 {
+    font-size: 1.05rem;
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .event-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .card p {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    margin: 0 0 16px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    background: var(--bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .repo-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .repo-link:hover { color: var(--accent); }
+
+  .timeline-item {
+    position: relative;
+    padding-left: 20px;
+    border-left: 2px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .timeline-header h3 { margin: 0; font-size: 1.05rem; }
+
+  .meta {
+    font-family: var(--font-mono);
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+
+  .timeline-item ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  .timeline-item li { margin-bottom: 4px; }
+
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .skill-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .skill-box h4 {
+    margin: 0 0 8px;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+
+  .skill-box p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .clean-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .clean-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.94rem;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .clean-list li:last-child { border-bottom: none; }
+
+  .pub-list {
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: 0.93rem;
+  }
+
+  .pub-list li { margin-bottom: 8px; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.88rem;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.9rem; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .clean-list li { flex-direction: column; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="wind-canvas"></canvas>
+
+<main>
+  <header class="hero">
+    <div class="top-bar">
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        <span>Hackathon Builder · Open to Simulation &amp; Scientific AI Roles</span>
+      </div>
+      <button class="wind-toggle" id="wind-toggle" type="button" title="Move cursor to deflect airflow streamlines">~ Wind Flow: ON</button>
+    </div>
+    <h1>Suyang Lou</h1>
+    <p class="tagline">Research Engineer · Numerical Simulation &amp; Scientific AI</p>
+    <div class="bio">
+      <p>PhD in numerical and electromagnetic modelling, working at the intersection of physics simulation and AI. Postdoctoral research engineer at <strong>CEREA (EDF R&amp;D / ENPC)</strong>, where I built the wind-forecast system supporting on-site decisions for the archery events at the <strong>Paris 2024 Olympic Games</strong>.</p>
+      <p>Trained at <strong>École 42 Paris</strong> with a strong foundation in C and systems programming. At hackathons, I specialize in rapid end-to-end prototyping—autonomous computer-use agents, voice accessibility, document-grounded RAG, and large-scale data workflows.</p>
+    </div>
+    <div class="links">
+      <a class="btn-link" href="https://github.com/suyangl" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </a>
+      <a class="btn-link" href="https://www.linkedin.com/in/suyang-lou/" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+        LinkedIn
+      </a>
+    </div>
+  </header>
+
+  <h2>Featured Highlight</h2>
+  <div class="highlight-card">
+    <span class="highlight-badge">Paris 2024 Olympic Games · Real-Time CFD</span>
+    <h3>Wind Forecast System for Olympic Archery</h3>
+    <p>High-resolution CFD modelling of the Invalides esplanade and surroundings. By interpolating precomputed flow fields, the system coupled 24-hour forecasts from Météo-France's AROME model with 3-minute nowcasts from on-site anemometers—directly supporting tactical decisions as France won two historic archery medals (men's team silver &amp; Lisa Barbelin's individual bronze).</p>
+    <div class="metrics-row">
+      <span class="metric-pill"><strong>~50M</strong> Mesh Cells</span>
+      <span class="metric-pill"><strong>37.5 cm</strong> Min Resolution</span>
+      <span class="metric-pill"><strong>3-min</strong> Live Updates</span>
+    </div>
+    <figure class="cfd-figure" id="cfd-card" role="button" tabindex="0" aria-label="Click to zoom real-time CFD wind simulation">
+      <img src="olympic-cfd.png" alt="Real-time CFD wind velocity vectors and magnitude field at the Paris 2024 Olympic archery venue (Esplanade des Invalides)">
+      <figcaption>
+        <span>Live operational output at Esplanade des Invalides: wind vectors (left) &amp; velocity magnitude field (right) between athletes and targets.</span>
+        <span class="zoom-hint">Click to zoom ⤢</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <h2>Hackathon Projects</h2>
+  <div class="projects-grid">
+    <div class="card">
+      <div>
+        <div class="card-header">
+          <h3>Voilà</h3>
+          <a class="repo-link" href="https://github.com/wangunuxe/h-computer-hack" target="_blank" rel="noopener">Code ↗</a>
+        </div>
+        <span class="event-label">H Company Hackathon</span>
+        <p>Voice-first mobile assistant for blind and low-vision users: speak a request, navigate by voice, and let a computer-use agent operate websites in a cloud browser. Hands payment back to the user's phone via Stripe Checkout so card details never touch the agent.</p>
+      </div>
+      <div class="tags">
+        <span class="tag">Computer-Use Agent</span>
+        <span class="tag">Voice UI</span>
+        <span class="tag">Stripe Checkout</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-header">
+          <h3>Pip Pip Hooray</h3>
+          <a class="repo-link" href="https://github.com/wangunuxe/pip-pip-hooray" target="_blank" rel="noopener">Code ↗</a>
+        </div>
+        <span class="event-label">Mistral × ClickHouse Hackathon, Paris</span>
+        <p>Breakout detector separating organic Python package adoption from CI noise across 2,017 PyPI/ClickPy packages. Combines 28-day Timestral forecasts with Mistral agents, human-in-the-loop approval, and Langfuse tracing (median WAPE 0.073 vs 0.084 baseline).</p>
+      </div>
+      <div class="tags">
+        <span class="tag">ClickHouse</span>
+        <span class="tag">Mistral Agents</span>
+        <span class="tag">Langfuse</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-header">
+          <h3>Public Service Auto-Reply</h3>
+          <a class="repo-link" href="https://github.com/lilyyapinglang/orga_mind_ai_email" target="_blank" rel="noopener">Code ↗</a>
+        </div>
+        <span class="event-label">DINUM × École 42 Hackathon</span>
+        <p>Automated draft responses to citizen inquiries grounded in official service-public.fr documentation. Integrated into the <em>Messages</em> collaborative inbox (La Suite numérique) with human agent validation prior to dispatch.</p>
+      </div>
+      <div class="tags">
+        <span class="tag">Grounded RAG</span>
+        <span class="tag">La Suite Numérique</span>
+        <span class="tag">Human-in-the-Loop</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-header">
+          <h3>AI Teaching Assistant</h3>
+        </div>
+        <span class="event-label">Screenpipe Hackathon</span>
+        <p>Automated post-class lesson-plan generation, real-time syllabus-coverage verification, and student progress tracking aligned against upcoming exam deadlines.</p>
+      </div>
+      <div class="tags">
+        <span class="tag">Screenpipe</span>
+        <span class="tag">Workflow Automation</span>
+        <span class="tag">EdTech</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>Experience</h2>
+  <div class="timeline-item">
+    <div class="timeline-header">
+      <h3>Postdoctoral Research Engineer — CEREA, EDF R&amp;D, ENPC</h3>
+      <span class="meta">2023 – Present</span>
+    </div>
+    <ul>
+      <li>CFD simulation development with Code_Saturne; urban atmospheric digital twins and dispersion modelling.</li>
+      <li>Wind visualisation, analysis, and real-time forecasting for the Paris 2024 Olympic archery competitions.</li>
+      <li>CFD robustness and reliability: multi-scale modelling, atmospheric module development, and sensitivity analysis.</li>
+      <li>Technical supervision of an R&amp;D intern.</li>
+    </ul>
+  </div>
+
+  <div class="timeline-item">
+    <div class="timeline-header">
+      <h3>PhD — Numerical &amp; Electromagnetic Modelling, Nantes Université</h3>
+      <span class="meta">2019 – 2022</span>
+    </div>
+    <ul>
+      <li>Multi-scale numerical methods for electromagnetic simulation of composite materials.</li>
+      <li>Model order reduction (MOR) and domain decomposition to accelerate high-dimensional simulations.</li>
+      <li>Numerical simulation of non-destructive testing (NDT).</li>
+    </ul>
+  </div>
+
+  <h2>Technical Stack</h2>
+  <div class="skills-grid">
+    <div class="skill-box">
+      <h4>Simulation &amp; Physics</h4>
+      <p>CFD (Code_Saturne), FEM/FVM, Model Order Reduction, Surrogate Modelling, Digital Twins, Electromagnetics</p>
+    </div>
+    <div class="skill-box">
+      <h4>Languages &amp; Systems</h4>
+      <p>C (Advanced), Python, C++, TypeScript / Node.js, Linux, Git</p>
+    </div>
+    <div class="skill-box">
+      <h4>AI &amp; Data</h4>
+      <p>LLM Agents, Computer-Use, Document-Grounded RAG</p>
+    </div>
+    <div class="skill-box">
+      <h4>Spoken Languages</h4>
+      <p>French (C1) · English (C1) · Chinese (Native)</p>
+    </div>
+  </div>
+
+  <h2>Education</h2>
+  <ul class="clean-list">
+    <li><span><strong>École 42 Paris</strong> — Systems Programming &amp; C</span><span class="meta"> </span></li>
+    <li><span><strong>Nantes Université</strong> — PhD, Numerical &amp; Electromagnetic Modelling</span><span class="meta">2019 – 2022</span></li>
+    <li><span><strong>ENSTA Paris</strong> — Engineering Degree (Diplôme d'Ingénieur), Numerical Modelling</span><span class="meta">2016 – 2019</span></li>
+    <li><span><strong>Université Paris-Saclay</strong> — MSc, Applied Mathematics</span><span class="meta">2018 – 2019</span></li>
+    <li><span><strong>Wuhan University</strong> — BSc, Mathematics</span><span class="meta">2012 – 2016</span></li>
+  </ul>
+
+  <h2>Selected Publications</h2>
+  <ul class="pub-list">
+    <li>Implementation of numerical CFD simulations at the Invalides esplanade for archery Olympic games, <em>Sports Physics</em> (2024).</li>
+    <li>Wind forecast using CFD simulations for archery competitions, <em>HARMO22</em> (2024).</li>
+    <li>Simulation of accidental CO₂ releases in urban areas, <em>HARMO23</em> (2025).</li>
+    <li>Domain decomposition and model order reduction for electromagnetic field simulations in carbon fiber composite materials, <em>Applied Sciences</em> (2024).</li>
+  </ul>
+
+  <footer>
+    <span>Suyang Lou · Paris, France</span>
+    <span>Built for GitHub Pages</span>
+  </footer>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Zoomed CFD visualization">
+  <img src="olympic-cfd.png" alt="Zoomed real-time CFD wind simulation">
+</div>
+
+<script>
+  const cfdCard = document.getElementById('cfd-card');
+  const lightbox = document.getElementById('lightbox');
+  if (cfdCard && lightbox) {
+    cfdCard.addEventListener('click', () => lightbox.classList.add('open'));
+    cfdCard.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        lightbox.classList.add('open');
+      }
+    });
+    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') lightbox.classList.remove('open');
+    });
+  }
+
+  const canvas = document.getElementById('wind-canvas');
+  const ctx = canvas.getContext('2d');
+  const toggleBtn = document.getElementById('wind-toggle');
+  let enabled = true;
+  let width, height;
+  const mouse = { x: -1000, y: -1000, active: false };
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  });
+
+  window.addEventListener('mouseleave', () => {
+    mouse.active = false;
+  });
+
+  // Gentler breeze: fewer particles, slower drift, finer lines
+  const particles = Array.from({ length: 42 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    baseVx: 0.75 + Math.random() * 0.85,
+    vy: 0,
+    len: 16 + Math.random() * 18,
+    width: 1.1 + Math.random() * 0.7
+  }));
+
+  toggleBtn.addEventListener('click', () => {
+    enabled = !enabled;
+    toggleBtn.textContent = enabled ? '~ Wind Flow: ON' : '~ Wind Flow: OFF';
+    if (!enabled) ctx.clearRect(0, 0, width, height);
+  });
+
+  function animate() {
+    if (enabled) {
+      ctx.clearRect(0, 0, width, height);
+      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const influenceRadius = 135;
+
+      if (mouse.active) {
+        const grad = ctx.createRadialGradient(mouse.x, mouse.y, 6, mouse.x, mouse.y, influenceRadius);
+        grad.addColorStop(0, isDark ? 'rgba(96, 165, 250, 0.10)' : 'rgba(37, 99, 235, 0.06)');
+        grad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, influenceRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.lineCap = 'round';
+
+      for (const p of particles) {
+        const dx = p.x - mouse.x;
+        const dy = p.y - mouse.y;
+        const dist = Math.hypot(dx, dy);
+        let speedBoost = 0;
+
+        if (mouse.active && dist < influenceRadius && dist > 1) {
+          const force = (influenceRadius - dist) / influenceRadius;
+          const sign = dy >= 0 ? 1 : -1;
+          p.vy += sign * force * 0.65;
+          speedBoost = force * 1.5;
+        }
+
+        p.vy *= 0.93;
+        p.x += p.baseVx + speedBoost;
+        p.y += p.vy;
+
+        if (p.x > width + 40) {
+          p.x = -40;
+          p.y = Math.random() * height;
+          p.vy = 0;
+        }
+
+        const highlighted = speedBoost > 0.15;
+        ctx.strokeStyle = highlighted
+          ? (isDark ? 'rgba(147, 197, 253, 0.50)' : 'rgba(37, 99, 235, 0.42)')
+          : (isDark ? 'rgba(96, 165, 250, 0.20)' : 'rgba(37, 99, 235, 0.17)');
+        ctx.lineWidth = highlighted ? p.width + 0.5 : p.width;
+
+        const tailLen = p.len + speedBoost * 6;
+        ctx.beginPath();
+        ctx.moveTo(p.x - tailLen, p.y - p.vy * 4);
+        ctx.quadraticCurveTo(p.x - tailLen * 0.45, p.y, p.x, p.y);
+        ctx.stroke();
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+</script>
+</body>
+</html>
